@@ -1,4 +1,4 @@
-import { BrowserWindow, Updater, Utils } from "electrobun/bun";
+import { ApplicationMenu, BrowserWindow, Updater, Utils } from "electrobun/bun";
 
 const DEV_SERVER_PORT = 5173;
 const DEV_SERVER_URL = `http://localhost:${DEV_SERVER_PORT}`;
@@ -12,9 +12,7 @@ async function getMainViewUrl(): Promise<string> {
       console.log(`HMR enabled: Using Vite dev server at ${DEV_SERVER_URL}`);
       return DEV_SERVER_URL;
     } catch {
-      console.log(
-        "Vite dev server not running. Run 'bun run dev:hmr' for HMR support.",
-      );
+      console.log("Vite dev server not running. Run 'bun run dev:hmr' for HMR support.");
     }
   }
   return "views://mainview/index.html";
@@ -22,6 +20,18 @@ async function getMainViewUrl(): Promise<string> {
 
 // Create the main application window
 const url = await getMainViewUrl();
+
+ApplicationMenu.setApplicationMenu([
+  {
+    label: "App",
+    submenu: [
+      {
+        role: "quit",
+        accelerator: "CommandOrControl+Q",
+      },
+    ],
+  },
+]);
 
 const mainWindow = new BrowserWindow({
   title: "React + Tailwind + Vite",
