@@ -1,10 +1,10 @@
 {
-  "name": "electrobun-react-tailwind-vite",
+  "name": "unalt-shift",
   "version": "1.0.0",
   "description": "Electrobun app with React, Tailwind CSS, and Vite HMR",
   "scripts": {
-    "dev": "bun run build && electrobun dev",
-    "dev:hmr": "concurrently \"bun run hmr\" \"bun run dev\"",
+    "dev:build": "bun run build && electrobun dev",
+    "dev": "concurrently --kill-others \"bun run hmr\" \"bun run dev:build\"",
     "hmr": "vite --port 5173",
     "build": "vite build && electrobun build",
     "build:prod": "vite build && electrobun build --channel prod",
