@@ -49,7 +49,7 @@ const { enToUa, uaToEn } = createCharMaps();
 const latinPattern = /^[A-Za-z]$/;
 const ukrainianPattern = /^[А-ЩЬЮЯЄІЇҐа-щьюяєіїґ]$/;
 
-const translateText = (input: string) => {
+const translateSegment = (input: string) => {
   let enScore = 0;
   let uaScore = 0;
 
@@ -93,6 +93,25 @@ const translateText = (input: string) => {
     output += mappedChar;
   }
 
+  return output;
+};
+
+const translateText = (input: string) => {
+  let output = "";
+  let segment = "";
+
+  for (const char of input) {
+    if (char === "\n") {
+      output += translateSegment(segment);
+      output += "\n";
+      segment = "";
+      continue;
+    }
+
+    segment += char;
+  }
+
+  output += translateSegment(segment);
   return output;
 };
 
