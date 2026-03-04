@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 const englishRows = [
   "qwertyuiop[]\\",
@@ -55,9 +55,65 @@ const translateText = (input: string) => {
   return output;
 };
 
+const getErrorMessage = (error: unknown) => {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return "Clipboard access failed";
+};
+
 const App = () => {
   const [input, setInput] = useState("Еру йгшсл икщцт ащч огьзі щмук еру дфян вщп");
+  const [status, setStatus] = useState("");
   const output = useMemo(() => translateText(input), [input]);
+
+  const copyOutput = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(output);
+      setStatus("Output copied");
+    } catch (error) {
+      setStatus(`Copy failed: ${getErrorMessage(error)}`);
+    }
+  }, [output]);
+
+  const pasteIntoInput = useCallback(async () => {
+    try {
+      const value = await navigator.clipboard.readText();
+      setInput(value);
+      setStatus("Input replaced from clipboard");
+    } catch (error) {
+      setStatus(`Paste failed: ${getErrorMessage(error)}`);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey === false && event.metaKey === false) {
+        return;
+      }
+
+      if (event.shiftKey === false) {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+
+      if (key === "c") {
+        event.preventDefault();
+        void copyOutput();
+      }
+
+      if (key === "v") {
+        event.preventDefault();
+        void pasteIntoInput();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [copyOutput, pasteIntoInput]);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -67,6 +123,57 @@ const App = () => {
           <p className="text-slate-300">
             Translates text by key position between English QWERTY and Ukrainian layouts.
           </p>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <button
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm hover:border-cyan-500"
+              onClick={() => {
+                void pasteIntoInput();
+              }}
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                viewBox="0 0 24 24"
+              >
+                <path d="M9 4h6m-6 0a2 2 0 0 0-2 2v1m8-3a2 2 0 0 1 2 2v1M7 7h10m-10 0a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2m-8 5h6m-6 4h6" />
+              </svg>
+              <span>Paste input</span>
+              <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
+                Ctrl/Cmd+Shift+V
+              </span>
+            </button>
+
+            <button
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm hover:border-cyan-500"
+              onClick={() => {
+                void copyOutput();
+              }}
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                viewBox="0 0 24 24"
+              >
+                <rect height="12" rx="2" width="10" x="9" y="9" />
+                <path d="M15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4" />
+              </svg>
+              <span>Copy output</span>
+              <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
+                Ctrl/Cmd+Shift+C
+              </span>
+            </button>
+          </div>
+
+          <p className="text-sm text-slate-400">{status}</p>
         </header>
 
         <section className="grid gap-6 md:grid-cols-2">
