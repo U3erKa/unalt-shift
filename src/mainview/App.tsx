@@ -46,72 +46,15 @@ const createCharMaps = () => {
 
 const { enToUa, uaToEn } = createCharMaps();
 
-const latinPattern = /^[A-Za-z]$/;
-const ukrainianPattern = /^[А-ЩЬЮЯЄІЇҐа-щьюяєіїґ]$/;
-
-const translateSegment = (input: string) => {
-  let enScore = 0;
-  let uaScore = 0;
-
-  for (const char of input) {
-    const hasEn = enToUa.has(char);
-    const hasUa = uaToEn.has(char);
-
-    if (hasEn && hasUa === false) {
-      enScore += 1;
-      continue;
-    }
-
-    if (hasUa && hasEn === false) {
-      uaScore += 1;
-      continue;
-    }
-
-    if (hasEn && hasUa) {
-      if (latinPattern.test(char)) {
-        enScore += 1;
-        continue;
-      }
-
-      if (ukrainianPattern.test(char)) {
-        uaScore += 1;
-      }
-    }
-  }
-
-  const activeMap = uaScore > enScore ? uaToEn : enToUa;
+const translateText = (input: string, direction: string) => {
+  const activeMap = direction === "uaToEn" ? uaToEn : enToUa;
   let output = "";
 
   for (const char of input) {
     const mappedChar = activeMap.get(char);
-
-    if (mappedChar === undefined) {
-      output += char;
-      continue;
-    }
-
-    output += mappedChar;
+    output += mappedChar === undefined ? char : mappedChar;
   }
 
-  return output;
-};
-
-const translateText = (input: string) => {
-  let output = "";
-  let segment = "";
-
-  for (const char of input) {
-    if (char === "\n") {
-      output += translateSegment(segment);
-      output += "\n";
-      segment = "";
-      continue;
-    }
-
-    segment += char;
-  }
-
-  output += translateSegment(segment);
   return output;
 };
 
@@ -125,10 +68,11 @@ const getErrorMessage = (error: unknown) => {
 
 const App = () => {
   const [input, setInput] = useState("Еру йгшсл икщцт ащч огьзі щмук еру дфян вщп");
+  const [direction, setDirection] = useState("uaToEn");
   const [status, setStatus] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const outputRef = useRef<HTMLTextAreaElement>(null);
-  const output = useMemo(() => translateText(input), [input]);
+  const output = useMemo(() => translateText(input, direction), [direction, input]);
 
   const copyOutput = useCallback(async () => {
     try {
@@ -191,6 +135,28 @@ const App = () => {
           <p className="text-slate-300">
             Translates text by key position between English QWERTY and Ukrainian layouts.
           </p>
+
+          <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-1">
+            <button
+              className={`rounded-md px-3 py-1.5 text-sm ${direction === "uaToEn" ? "bg-cyan-500 text-slate-950" : "text-slate-300"}`}
+              onClick={() => {
+                setDirection("uaToEn");
+              }}
+              type="button"
+            >
+              UA → EN
+            </button>
+
+            <button
+              className={`rounded-md px-3 py-1.5 text-sm ${direction === "enToUa" ? "bg-cyan-500 text-slate-950" : "text-slate-300"}`}
+              onClick={() => {
+                setDirection("enToUa");
+              }}
+              type="button"
+            >
+              EN → UA
+            </button>
+          </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button
