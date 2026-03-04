@@ -1,25 +1,30 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 
 const englishRows = [
+  "`1234567890-=",
   "qwertyuiop[]\\",
   "asdfghjkl;'",
   "zxcvbnm,./",
-  "QWERTYUIOP{}|",
+  "~!@#$%^&*()_+",
+  "QWERTYUIOP{}",
   'ASDFGHJKL:"',
   "ZXCVBNM<>?",
 ];
 
 const ukrainianRows = [
-  "йцукенгшщзхїґ",
+  "ґ1234567890-=",
+  "йцукенгшщзхї'",
   "фівапролджє",
   "ячсмитьбю.",
-  "ЙЦУКЕНГШЩЗХЇҐ",
+  'Ґ!"№;%:?*()_+',
+  "ЙЦУКЕНГШЩЗХЇ",
   "ФІВАПРОЛДЖЄ",
   "ЯЧСМИТЬБЮ,",
 ];
 
-const createCharMap = () => {
-  const charMap = new Map<string, string>();
+const createCharMaps = () => {
+  const enToUa = new Map<string, string>();
+  const uaToEn = new Map<string, string>();
 
   for (let rowIndex = 0; rowIndex < englishRows.length; rowIndex += 1) {
     const englishRow = englishRows[rowIndex];
@@ -28,21 +33,57 @@ const createCharMap = () => {
     for (let columnIndex = 0; columnIndex < englishRow.length; columnIndex += 1) {
       const englishChar = englishRow[columnIndex];
       const ukrainianChar = ukrainianRow[columnIndex];
-      charMap.set(englishChar, ukrainianChar);
-      charMap.set(ukrainianChar, englishChar);
+      enToUa.set(englishChar, ukrainianChar);
+      uaToEn.set(ukrainianChar, englishChar);
     }
   }
 
-  return charMap;
+  return {
+    enToUa,
+    uaToEn,
+  };
 };
 
-const charMap = createCharMap();
+const { enToUa, uaToEn } = createCharMaps();
+
+const latinPattern = /^[A-Za-z]$/;
+const ukrainianPattern = /^[А-ЩЬЮЯЄІЇҐа-щьюяєіїґ]$/;
 
 const translateText = (input: string) => {
+  let enScore = 0;
+  let uaScore = 0;
+
+  for (const char of input) {
+    const hasEn = enToUa.has(char);
+    const hasUa = uaToEn.has(char);
+
+    if (hasEn && hasUa === false) {
+      enScore += 1;
+      continue;
+    }
+
+    if (hasUa && hasEn === false) {
+      uaScore += 1;
+      continue;
+    }
+
+    if (hasEn && hasUa) {
+      if (latinPattern.test(char)) {
+        enScore += 1;
+        continue;
+      }
+
+      if (ukrainianPattern.test(char)) {
+        uaScore += 1;
+      }
+    }
+  }
+
+  const activeMap = uaScore > enScore ? uaToEn : enToUa;
   let output = "";
 
   for (const char of input) {
-    const mappedChar = charMap.get(char);
+    const mappedChar = activeMap.get(char);
 
     if (mappedChar === undefined) {
       output += char;
