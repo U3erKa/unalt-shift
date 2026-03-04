@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 const englishRows = [
   "qwertyuiop[]\\",
@@ -66,13 +66,33 @@ const getErrorMessage = (error: unknown) => {
 const App = () => {
   const [input, setInput] = useState("Еру йгшсл икщцт ащч огьзі щмук еру дфян вщп");
   const [status, setStatus] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const outputRef = useRef<HTMLTextAreaElement>(null);
   const output = useMemo(() => translateText(input), [input]);
 
   const copyOutput = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(output);
       setStatus("Output copied");
+      return;
     } catch (error) {
+      const outputElement = outputRef.current;
+
+      if (outputElement === null) {
+        setStatus(`Copy failed: ${getErrorMessage(error)}`);
+        return;
+      }
+
+      outputElement.focus();
+      outputElement.select();
+
+      const copied = document.execCommand("copy");
+
+      if (copied) {
+        setStatus("Output copied");
+        return;
+      }
+
       setStatus(`Copy failed: ${getErrorMessage(error)}`);
     }
   }, [output]);
@@ -82,38 +102,26 @@ const App = () => {
       const value = await navigator.clipboard.readText();
       setInput(value);
       setStatus("Input replaced from clipboard");
+      return;
     } catch (error) {
+      const inputElement = inputRef.current;
+
+      if (inputElement === null) {
+        setStatus(`Paste failed: ${getErrorMessage(error)}`);
+        return;
+      }
+
+      inputElement.focus();
+      const pasted = document.execCommand("paste");
+
+      if (pasted) {
+        setStatus("Input replaced from clipboard");
+        return;
+      }
+
       setStatus(`Paste failed: ${getErrorMessage(error)}`);
     }
   }, []);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.ctrlKey === false && event.metaKey === false) {
-        return;
-      }
-
-      if (event.shiftKey === false) {
-        return;
-      }
-
-      const key = event.key.toLowerCase();
-
-      if (key === "c") {
-        event.preventDefault();
-        void copyOutput();
-      }
-
-      if (key === "v") {
-        event.preventDefault();
-        void pasteIntoInput();
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [copyOutput, pasteIntoInput]);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -144,7 +152,7 @@ const App = () => {
               </svg>
               <span>Paste input</span>
               <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-                Ctrl/Cmd+Shift+V
+                Cmd/Ctrl+V
               </span>
             </button>
 
@@ -168,7 +176,7 @@ const App = () => {
               </svg>
               <span>Copy output</span>
               <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-                Ctrl/Cmd+Shift+C
+                Cmd/Ctrl+C
               </span>
             </button>
           </div>
@@ -186,6 +194,7 @@ const App = () => {
               id="input-text"
               onChange={(event) => setInput(event.target.value)}
               placeholder="Type in English or Ukrainian..."
+              ref={inputRef}
               spellCheck={false}
               value={input}
             />
@@ -198,6 +207,7 @@ const App = () => {
             <textarea
               className="h-72 w-full rounded-xl border border-slate-700 bg-slate-900 p-4 text-base outline-none"
               id="output-text"
+              ref={outputRef}
               readOnly
               spellCheck={false}
               value={output}
